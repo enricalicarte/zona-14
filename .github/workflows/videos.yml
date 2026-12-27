@@ -1,9 +1,10 @@
-# Mira el canal cada hora y, si hay vídeos nuevos, los añade a la web
+# Mira el canal varias veces cada hora (GitHub se salta algunas) y, si hay vídeos nuevos, los añade a la web
 name: Vídeos nuevos
 on:
-  schedule: [{ cron: '20 * * * *' }]
+  schedule: [{ cron: '7,27,47 * * * *' }]
   workflow_dispatch:
 permissions: { contents: write }
+concurrency: videos
 jobs:
   videos:
     runs-on: ubuntu-latest
