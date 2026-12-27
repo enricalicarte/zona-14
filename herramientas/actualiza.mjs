@@ -15,9 +15,13 @@ export async function apunta({ id, titulo, fecha, desc, corto }) {
   if (!hay.has(id)) { hay.set(id, v); lista.push(v); console.log('nuevo:', v.titulo, '→', v.tema); }
 }
 export const guarda = () => { lista.sort((a, b) => b.fecha.localeCompare(a.fecha)); fs.writeFileSync(J, '[\n' + lista.map(v => '  ' + JSON.stringify(v)).join(',\n') + '\n]\n'); console.log(lista.length, 'vídeos'); };
+// lee una página de YouTube; a veces falla sin motivo, así que insiste un rato
+const espera = s => new Promise(r => setTimeout(r, s * 1000 * (process.env.PRISA ? .01 : 1)));
+async function lee(u, vale, veces) { for (let i = 0; i < veces; i++) { try { const r = await fetch(u, { headers: { 'Accept-Language': 'es-ES', Cookie: 'SOCS=CAI' }, signal: AbortSignal.timeout(20000) }), t = await r.text(); if (r.ok && vale(t)) return t; console.log(`intento ${i + 1}: ${r.status}`); } catch (e) { console.log(`intento ${i + 1}: ${e.message}`); } if (i < veces - 1) await espera([5, 15, 30, 60][i] || 60); } return ''; }
 if (path.resolve(process.argv[1] || '') === path.resolve(new URL(import.meta.url).pathname)) {
-  const x = await (await fetch('https://www.youtube.com/feeds/videos.xml?channel_id=' + CANAL)).text(), E = x.split('<entry>').slice(1); if (!E.length) throw new Error('El canal no ha contestado');
-  const de = (e, r) => ent((e.match(r) || [])[1] || '');
-  for (const e of E) await apunta({ id: de(e, /<yt:videoId>(.*?)</), titulo: de(e, /<title>(.*?)</), fecha: de(e, /<published>(.*?)</), desc: de(e, /<media:description>([\s\S]*?)<\/media/), corto: /\/shorts\//.test(de(e, /<link rel="alternate" href="(.*?)"/)) });
-  guarda();
+  const de = (e, r) => ent((e.match(r) || [])[1] || ''), x = await lee('https://www.youtube.com/feeds/videos.xml?channel_id=' + CANAL, t => t.includes('<entry>'), 5); let bien = !!x;
+  for (const e of x.split('<entry>').slice(1)) await apunta({ id: de(e, /<yt:videoId>(.*?)</), titulo: de(e, /<title>(.*?)</), fecha: de(e, /<published>(.*?)</), desc: de(e, /<media:description>([\s\S]*?)<\/media/), corto: /\/shorts\//.test(de(e, /<link rel="alternate" href="(.*?)"/)) });
+  // plan B: la página del canal. Trae los identificadores; el título se pide aparte
+  if (!bien) for (const [t, r, corto] of [['shorts', /shorts-shelf-item-([\w-]{11})/g, true], ['videos', /"contentId":"([\w-]{11})","contentType":"LOCKUP_CONTENT_TYPE_VIDEO"|"videoRenderer":\{"videoId":"([\w-]{11})"/g, false]]) { const h = await lee(`https://www.youtube.com/channel/${CANAL}/${t}`, q => q.includes('ytInitialData'), 3); if (h) bien = true; for (const id of [...new Set([...h.matchAll(r)].map(m => m[1] || m[2]))].reverse()) if (!hay.has(id)) { const o = await lee(`https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=${id}`, q => q.startsWith('{'), 2); if (o) await apunta({ id, titulo: JSON.parse(o).title, fecha: new Date().toISOString(), corto }); } }
+  if (bien) guarda(); else { const d = (Date.now() - Date.parse(lista[0]?.fecha || 0)) / 864e5; console.log('::warning::YouTube no ha contestado; se volverá a mirar en la próxima vuelta'); if (d > 3) throw new Error(`Más de ${Math.floor(d)} días sin vídeos nuevos: hay que revisarlo`); }
 }
