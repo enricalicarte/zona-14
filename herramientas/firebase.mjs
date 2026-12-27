@@ -1,0 +1,9 @@
+// Prepara en _firebase/ la versión para Firebase Hosting: solo lo ligero. Lo pesado (3D, miniaturas, lista de vídeos y
+// código del juego) se carga por detrás desde GitHub Pages, y por eso los vídeos nuevos salen sin volver a publicar aquí.
+// Uso: node herramientas/firebase.mjs https://zona14.web.app
+import fs from 'node:fs'; import path from 'node:path';
+const R = path.join(path.dirname(new URL(import.meta.url).pathname), '..'), S = path.join(R, '_firebase'), PESO = process.env.PESO || 'https://enricalicarte.github.io/zona-14/', URL_ = (process.argv[2] || 'https://zona14.web.app').replace(/\/$/, '') + '/';
+fs.mkdirSync(S, { recursive: true }); for (const f of ['estilo.css', 'web.js', 'escudo.png', 'letras', 'fondos']) fs.cpSync(path.join(R, f), path.join(S, f), { recursive: true }); fs.mkdirSync(path.join(S, 'juego'), { recursive: true });
+let h = fs.readFileSync(path.join(R, 'index.html'), 'utf8').replaceAll('https://enricalicarte.github.io/zona-14/', URL_).replace(/<script data-casa>.*?<\/script>\n?/s, ''); h = h.replace('<meta charset="utf-8">', `<meta charset="utf-8"><meta name="peso" content="${PESO}"><link rel="preconnect" href="${new URL(PESO).origin}" crossorigin>`); fs.writeFileSync(path.join(S, 'index.html'), h);
+fs.copyFileSync(path.join(R, 'juego/index.html'), path.join(S, 'juego/index.html')); const j = fs.readFileSync(path.join(R, 'juego/zona14.html'), 'utf8'), q = j.replace('src="zona14.js"', `crossorigin src="${PESO}juego/zona14.js"`); if (q === j) throw new Error('juego/zona14.html no carga zona14.js'); fs.writeFileSync(path.join(S, 'juego/zona14.html'), q);
+if (!h.includes('name="peso"')) throw new Error('falta la dirección de los archivos pesados'); const n = d => fs.readdirSync(d, { withFileTypes: true }).reduce((a, e) => a + (e.isDirectory() ? n(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0); console.log('_firebase', (n(S) / 1e6).toFixed(2) + ' MB', URL_);

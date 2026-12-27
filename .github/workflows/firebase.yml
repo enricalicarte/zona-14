@@ -1,0 +1,30 @@
+# Publica la web en Firebase Hosting. Necesita el secreto FIREBASE_KEY (la clave de la cuenta de servicio, en JSON)
+name: Publicar en Firebase
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html', 'estilo.css', 'web.js', 'juego/*.html', 'fondos/**', 'letras/**', 'firebase.json', 'herramientas/firebase.mjs', '.github/workflows/firebase.yml']
+permissions: { contents: read }
+concurrency: firebase
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env: { CLAVE: '${{ secrets.FIREBASE_KEY }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: datos
+        name: Leer el proyecto de la clave
+        run: |
+          if [ -z "$CLAVE" ]; then echo "Falta el secreto FIREBASE_KEY: no se publica nada"; exit 0; fi
+          echo "proyecto=$(node -p 'JSON.parse(process.env.CLAVE).project_id')" >> "$GITHUB_OUTPUT"
+      - if: steps.datos.outputs.proyecto
+        run: node herramientas/firebase.mjs "https://${{ steps.datos.outputs.proyecto }}.web.app"
+      - if: steps.datos.outputs.proyecto
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_KEY }}
+          projectId: ${{ steps.datos.outputs.proyecto }}
+          channelId: live

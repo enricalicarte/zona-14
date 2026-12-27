@@ -5,7 +5,8 @@ La web entera es esta carpeta. Se sube tal cual a GitHub Pages (o a cualquier al
 - `index.html`, `estilo.css` y `web.js`: la página, los estilos y lo que hace cada botón.
 - `3d/`: el mundo 3D ya empaquetado. El código está en `codigo-3d/mundo.js`; las paradas de la cámara están en `PARADAS`, al principio. Para rehacerlo: `cd codigo-3d && npm install && npm run build`.
 - `videos.json` y `mini/`: los vídeos y sus miniaturas. **Se actualizan solos**: `.github/workflows/videos.yml` mira el canal cada hora y añade los nuevos, Shorts y largos. El tema de cada uno se decide por el título; si uno queda mal, cámbialo a mano en `videos.json` (`decide`, `posicion`, `reglas`, `entreno`, `sala` o `familias`) y ya no se toca.
-- `juego/`: el videojuego (`zona14.html`) y la página que lo abre a pantalla completa con el botón de volver.
+- `juego/`: el videojuego (`zona14.html` y su código, `zona14.js`) y la página que lo abre a pantalla completa con el botón de volver. Para cambiar de versión: `node herramientas/parte-juego.mjs ruta/al/index.html`.
+- **Firebase:** la dirección pública es la de Firebase Hosting. `.github/workflows/firebase.yml` la publica sola con cada cambio, usando el secreto `FIREBASE_KEY`. Ahí va solo lo ligero; el 3D, las miniaturas, `videos.json` y el código del juego se cargan por detrás desde GitHub Pages, así que GitHub Pages tiene que seguir activo.
 - `fondos/`: fotos fijas para la carga y para navegadores sin 3D, y la imagen que sale al compartir el enlace (`compartir.jpg`).
 
 Para probarla en tu ordenador hace falta un servidor (`python3 -m http.server` en esta carpeta): abriendo `index.html` con doble clic no cargan ni los vídeos ni el 3D.
