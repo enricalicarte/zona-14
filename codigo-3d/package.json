@@ -1,0 +1,1 @@
+{ "name": "zona14-mundo-3d", "private": true, "type": "module", "scripts": { "build": "esbuild mundo.js --bundle --format=esm --target=es2022 --minify --charset=utf8 --legal-comments=none --outfile=../3d/mundo.js" }, "devDependencies": { "esbuild": "^0.25.0", "three": "0.160.0" } }

@@ -1,0 +1,20 @@
+# Mira el canal cada hora y, si hay vídeos nuevos, los añade a la web
+name: Vídeos nuevos
+on:
+  schedule: [{ cron: '20 * * * *' }]
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  videos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: command -v convert || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
+      - run: node herramientas/actualiza.mjs
+      - run: |
+          git add videos.json mini
+          git diff --cached --quiet && exit 0
+          git -c user.name=zona14-bot -c user.email=actions@github.com commit -m "Vídeos nuevos"
+          git push
