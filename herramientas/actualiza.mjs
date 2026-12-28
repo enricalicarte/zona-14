@@ -9,7 +9,9 @@ const TEMAS = [['familias', /padre|madre|tu hijo|en el coche|familia/i], ['sala'
 // manda el título; después, las etiquetas. La descripción no cuenta: siempre acaba pidiendo que se comparta con otros padres
 const tema = (t, d) => { const e = (d.match(/#\S+/g) || []).join(' '), T = TEMAS.filter(([k]) => k !== 'decide'); return (T.find(([, r]) => r.test(t)) || T.find(([, r]) => r.test(e)) || TEMAS.find(([, r]) => r.test(t + ' ' + e)) || ['entreno'])[0]; };
 const quita = t => t.replace(/\s*#shorts?\b/gi, '').trim();
-const resumen = d => (d || '').split(/\n\s*\n/).map(q => q.trim()).filter(q => q && !/^#|mocap\.cs\.cmu/.test(q)).slice(0, 2).join(' ').replace(/\s*👇\s*/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 260);
+// si no cabe, acaba en la última frase entera
+const corta = (t, n = 260) => { if (t.length <= n) return t; const q = t.slice(0, n), f = Math.max(q.lastIndexOf('. '), q.lastIndexOf('? '), q.lastIndexOf('! ')); return f > 90 ? q.slice(0, f + 1) : q.replace(/\s+\S*$/, '') + '…'; };
+const resumen = d => corta((d || '').split(/\n\s*\n/).map(q => q.trim()).filter(q => q && !/^#|mocap\.cs\.cmu/.test(q)).slice(0, 2).join(' ').replace(/\s*👇\s*/g, ' ').replace(/\s+/g, ' ').trim());
 export async function apunta({ id, titulo, fecha, desc, corto }) {
   const v = hay.get(id) || { id }; v.titulo = quita(titulo); v.fecha = fecha; v.corto = corto; v.tema ??= tema(titulo, desc || ''); if (desc) { const r = resumen(desc); v.texto = r.toLowerCase().startsWith(v.titulo.toLowerCase()) ? r.slice(v.titulo.length).replace(/^[\s,.:;]+/, '').replace(/^./, c => c.toUpperCase()) : r; }
   const f = path.join(R, 'mini', id + '.jpg'); if (!fs.existsSync(f)) { for (const n of corto ? ['oar2', 'frame0', 'hqdefault'] : ['maxresdefault', 'hqdefault']) { const r = await fetch(`https://i.ytimg.com/vi/${id}/${n}.jpg`); if (!r.ok) continue; fs.writeFileSync(f, Buffer.from(await r.arrayBuffer())); try { execFileSync('convert', [f, '-resize', corto ? '540x960' : '1280x720', '-strip', '-interlace', 'Plane', '-quality', '80', f]); } catch (e) { /* sin ImageMagick se queda la original */ } break; } }
