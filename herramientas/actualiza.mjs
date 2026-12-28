@@ -6,11 +6,12 @@ const lista = fs.existsSync(J) ? JSON.parse(fs.readFileSync(J, 'utf8')) : [], ha
 const ent = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 // tema de cada vídeo según el título y las etiquetas. Si uno no acierta, se cambia a mano en videos.json y ya no se toca
 const TEMAS = [['familias', /padre|madre|tu hijo|en el coche|familia/i], ['sala', /f[uú]tbol ?sala|futsal|doble penalti/i], ['reglas', /fuera de juego|[aá]rbitro|mano es penalti|con la mano|entra en el [aá]rea|#regla/i], ['posicion', /^si eres|lateral(es)?\b|#central|#pivote|#delantero/i], ['entreno', /calentamiento|5 segundos|salir jugando|recibes as[ií]|en \d pasos|ejercicio|conceptos/i], ['decide', /\?|#aob|decisi/i]];
-const tema = t => (TEMAS.find(([, r]) => r.test(t)) || ['entreno'])[0];
+// manda el título; después, las etiquetas. La descripción no cuenta: siempre acaba pidiendo que se comparta con otros padres
+const tema = (t, d) => { const e = (d.match(/#\S+/g) || []).join(' '), T = TEMAS.filter(([k]) => k !== 'decide'); return (T.find(([, r]) => r.test(t)) || T.find(([, r]) => r.test(e)) || TEMAS.find(([, r]) => r.test(t + ' ' + e)) || ['entreno'])[0]; };
 const quita = t => t.replace(/\s*#shorts?\b/gi, '').trim();
 const resumen = d => (d || '').split(/\n\s*\n/).map(q => q.trim()).filter(q => q && !/^#|mocap\.cs\.cmu/.test(q)).slice(0, 2).join(' ').replace(/\s*👇\s*/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 260);
 export async function apunta({ id, titulo, fecha, desc, corto }) {
-  const v = hay.get(id) || { id }; v.titulo = quita(titulo); v.fecha = fecha; v.corto = corto; v.tema ??= tema(titulo + ' ' + (desc || '')); if (desc) { const r = resumen(desc); v.texto = r.toLowerCase().startsWith(v.titulo.toLowerCase()) ? r.slice(v.titulo.length).trim() : r; }
+  const v = hay.get(id) || { id }; v.titulo = quita(titulo); v.fecha = fecha; v.corto = corto; v.tema ??= tema(titulo, desc || ''); if (desc) { const r = resumen(desc); v.texto = r.toLowerCase().startsWith(v.titulo.toLowerCase()) ? r.slice(v.titulo.length).replace(/^[\s,.:;]+/, '').replace(/^./, c => c.toUpperCase()) : r; }
   const f = path.join(R, 'mini', id + '.jpg'); if (!fs.existsSync(f)) { for (const n of corto ? ['oar2', 'frame0', 'hqdefault'] : ['maxresdefault', 'hqdefault']) { const r = await fetch(`https://i.ytimg.com/vi/${id}/${n}.jpg`); if (!r.ok) continue; fs.writeFileSync(f, Buffer.from(await r.arrayBuffer())); try { execFileSync('convert', [f, '-resize', corto ? '540x960' : '1280x720', '-strip', '-interlace', 'Plane', '-quality', '80', f]); } catch (e) { /* sin ImageMagick se queda la original */ } break; } }
   if (!hay.has(id)) { hay.set(id, v); lista.push(v); console.log('nuevo:', v.titulo, '→', v.tema); }
 }

@@ -5,6 +5,7 @@ La web entera es esta carpeta. Se sube tal cual a GitHub Pages (o a cualquier al
 - `index.html`, `estilo.css` y `web.js`: la página, los estilos y lo que hace cada botón.
 - `3d/`: el mundo 3D ya empaquetado. El código está en `codigo-3d/mundo.js`; las paradas de la cámara están en `PARADAS`, al principio. Para rehacerlo: `cd codigo-3d && npm install && npm run build`.
 - `videos.json` y `mini/`: los vídeos y sus miniaturas. **Se actualizan solos**: `.github/workflows/videos.yml` mira el canal cada hora y añade los nuevos, Shorts y largos. El tema de cada uno se decide por el título; si uno queda mal, cámbialo a mano en `videos.json` (`decide`, `posicion`, `reglas`, `entreno`, `sala` o `familias`) y ya no se toca.
+- `portadas/`: la portada de cada vídeo, una escena 3D con los avatares y un titular. **También se hacen solas** cuando entra un vídeo nuevo (`herramientas/portadas/haz.mjs`): el titular sale del título y la escena, del tema. Para elegirlos tú, apúntalo en `herramientas/portadas/a-mano.json` y ejecuta `node herramientas/portadas/haz.mjs ID`. El código de las escenas está en `herramientas/portadas/codigo/`.
 - `juego/`: el videojuego (`zona14.html`) y la página que lo abre a pantalla completa con el botón de volver.
 - `fondos/`: fotos fijas para la carga y para navegadores sin 3D, y la imagen que sale al compartir el enlace (`compartir.jpg`).
 
