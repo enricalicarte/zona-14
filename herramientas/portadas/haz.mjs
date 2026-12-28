@@ -1,0 +1,24 @@
+// Hace la portada de cada vídeo que todavía no la tiene: una escena 3D con los avatares de Zona 14 y un titular grande.
+// Lo ejecuta solo GitHub cuando entra un vídeo nuevo. A mano: node herramientas/portadas/haz.mjs [id del vídeo … para rehacerla | todas]
+// Para elegir el titular o la escena, apúntalo en a-mano.json: { "ID": { "lineas": ["¿PASE", "O TIRO?"], "escena": "ID de otra portada" } }
+// Necesita Chrome (si no lo encuentra, dile dónde está con CHROME=ruta) y Node 22. No instala nada.
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import http from 'node:http'; import { spawn, execFileSync } from 'node:child_process';
+const A = path.dirname(new URL(import.meta.url).pathname), R = path.join(A, '../..'), J = path.join(R, 'videos.json'), S = path.join(R, 'portadas'), pide = process.argv.slice(2);
+const V = JSON.parse(fs.readFileSync(J, 'utf8')), mano = JSON.parse(fs.readFileSync(path.join(A, 'a-mano.json'), 'utf8')), arch = v => path.join(S, v.id + '.webp'); fs.mkdirSync(S, { recursive: true });
+const faltan = V.filter(v => pide.includes('todas') || pide.includes(v.id) || !fs.existsSync(arch(v)));
+const guarda = () => { for (const v of V) if (fs.existsSync(arch(v))) v.portada = true; else delete v.portada; fs.writeFileSync(J, '[\n' + V.map(v => '  ' + JSON.stringify(v)).join(',\n') + '\n]\n'); };
+if (!faltan.length) { guarda(); console.log('Todos los vídeos tienen portada'); process.exit(0); }
+const busca = () => { if (process.env.CHROME) return process.env.CHROME; for (const n of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser', 'chrome']) try { return execFileSync('which', [n]).toString().trim(); } catch (e) { /* siguiente */ } throw new Error('No encuentro Chrome'); };
+const TIPO = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.woff2': 'font/woff2' };
+const srv = http.createServer((q, r) => { const f = path.join(A, 'estudio', path.normalize(decodeURIComponent(q.url.split('?')[0])).replace(/\/$/, '/index.html')); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TIPO[path.extname(f)] || 'application/octet-stream' }); r.end(d); }); }); await new Promise(o => srv.listen(0, '127.0.0.1', o));
+const perfil = fs.mkdtempSync(path.join(os.tmpdir(), 'portadas-')), ch = spawn(busca(), ['--headless=new', '--no-sandbox', '--disable-dev-shm-usage', '--remote-debugging-port=0', '--user-data-dir=' + perfil, '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--window-size=800,600', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+ch.on('error', () => {}); const fin = c => { ch.kill('SIGKILL'); srv.close(); process.exit(c); }, tope = setTimeout(() => { console.error('Demasiado tiempo'); fin(1); }, 25 * 60e3);
+try {
+  const ws = await new Promise((o, n) => { let t = ''; ch.stderr.on('data', d => { t += d; const m = t.match(/ws:\/\/\S+/); if (m) o(m[0]); }); ch.on('error', n); ch.on('exit', c => n(new Error('Chrome se ha cerrado: ' + c + ' ' + t.slice(-300)))); setTimeout(() => n(new Error('Chrome no arranca')), 60e3).unref(); });
+  const puerto = new URL(ws).port, pag = (await (await fetch(`http://127.0.0.1:${puerto}/json`)).json()).find(p => p.type === 'page'), s = new WebSocket(pag.webSocketDebuggerUrl); await new Promise((o, n) => { s.onopen = o; s.onerror = n; });
+  let n = 0; const esp = new Map(); s.onmessage = e => { const m = JSON.parse(e.data); if (esp.has(m.id)) { esp.get(m.id)(m); esp.delete(m.id); } }; const cdp = (method, params = {}) => new Promise((o, x) => { const id = ++n; esp.set(id, m => m.error ? x(new Error(m.error.message)) : o(m.result)); s.send(JSON.stringify({ id, method, params })); });
+  const js = async expression => { const r = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
+  await cdp('Page.navigate', { url: `http://127.0.0.1:${srv.address().port}/` }); for (let i = 0; !(await js('window.listo||0').catch(() => 0)); i++) { if (i > 240) throw new Error('El estudio no carga'); await new Promise(o => setTimeout(o, 500)); }
+  let mal = 0; for (const v of faltan) { try { const u = await js(`haz(${JSON.stringify(v)}, 720, .9, ${JSON.stringify(mano[v.id] || null)}, 'image/webp')`), b = Buffer.from(u.split(',')[1], 'base64'); if (b.length < 15000) throw new Error('ha salido vacía'); fs.writeFileSync(arch(v), b); console.log('portada:', v.titulo, Math.round(b.length / 1024) + ' KB'); } catch (e) { mal++; console.error('sin portada:', v.titulo, '·', e.message); } }
+  clearTimeout(tope); guarda(); fin(mal ? 1 : 0);
+} catch (e) { console.error(e.message); guarda(); fin(1); }

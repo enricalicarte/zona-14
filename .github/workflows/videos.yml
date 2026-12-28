@@ -14,8 +14,12 @@ jobs:
         with: { node-version: 22 }
       - run: command -v convert || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
       - run: node herramientas/actualiza.mjs
+      # la portada 3D de los vídeos nuevos. Si fallara, el vídeo entra igual, con un fotograma, y se vuelve a intentar en la próxima vuelta
+      - run: node herramientas/portadas/haz.mjs
+        continue-on-error: true
+        timeout-minutes: 25
       - run: |
-          git add videos.json mini
+          git add videos.json mini portadas
           git diff --cached --quiet && exit 0
           git -c user.name=zona14-bot -c user.email=actions@github.com commit -m "Vídeos nuevos"
           git push
