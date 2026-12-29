@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'estilo.css', 'web.js', 'juego/*.html', 'fondos/**', 'letras/**', 'firebase.json', 'herramientas/firebase.mjs', '.github/workflows/firebase.yml']
+    paths: ['index.html', 'estilo.css', 'web.js', 'juego/*.html', 'fondos/**', 'letras/**', 'guias/**', 'central/**', 'firebase.json', 'herramientas/firebase.mjs', '.github/workflows/firebase.yml']
 permissions: { contents: read }
 concurrency: firebase
 jobs:
