@@ -23,9 +23,9 @@ $('cX').onclick = () => cine.close(); $('cS').onclick = () => { puesto = (puesto
 // ---------- escenas y scroll
 const ULT = videos.filter(v => v.corto !== false).slice(0, 7), ESC = Object.fromEntries(todo('.esc').map(e => [e.id, e])); let mundo = null, act = -1;
 function medidas() { if (!mundo) return; mundo.mide(); mundo.paradas((s, u) => ESC[s].offsetTop + u * Math.max(1, ESC[s].offsetHeight - innerHeight)); mundo.va(scrollY, false); }
-const tapado = () => { const r = $('todos').getBoundingClientRect(), f = document.querySelector('footer').getBoundingClientRect(); return (r.top <= 0 && r.bottom >= innerHeight) || f.top <= 0; };
+const tapado = () => { const r = { top: $('todos').getBoundingClientRect().top, bottom: $('guias').getBoundingClientRect().bottom }, f = document.querySelector('footer').getBoundingClientRect(); return (r.top <= 0 && r.bottom >= innerHeight) || f.top <= 0; };
 const activa = () => mundo?.activa(!document.hidden && !cine.open && (!tapado() || visita));
-const cab = $('cab'); function alBajar() { const y = scrollY; mundo?.va(y); activa(); const r = $('todos').getBoundingClientRect(), enC = r.top < 60 && r.bottom > 60; cab.classList.toggle('lisa', enC); }
+const cab = $('cab'); function alBajar() { const y = scrollY; mundo?.va(y); activa(); const enC = $('todos').getBoundingClientRect().top < 60 && $('guias').getBoundingClientRect().bottom > 60; cab.classList.toggle('lisa', enC); }
 addEventListener('scroll', alBajar, { passive: true }); addEventListener('resize', () => { medidas(); alBajar(); }); document.addEventListener('visibilitychange', activa);
 
 // ---------- visita libre a la ciudad deportiva
@@ -39,7 +39,7 @@ const dedos = new Map(); let pin = 0; const vi = $('visita'); vi.addEventListene
 let pant = -1; function cadaCuadro() { const i = mundo.info; if (visita) { const c = i.lugar === 'ciudad'; for (const b of $('carteles').children) { const [x, y, d] = mundo.aPant(b.dataset.k), v = c && d && x > 20 && x < innerWidth - 20 && y > 70; b.style.visibility = v ? 'visible' : 'hidden'; if (v) b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%)`; } } else if (i.s === 'videos' && i.v !== pant && ULT[i.v]) { pant = i.v; const e = $('enPantalla'); e.hidden = false; e.lastElementChild.textContent = ULT[pant].titulo; } if (!parado) requestAnimationFrame(cadaCuadro); }
 $('enPantalla').onclick = () => abre(ULT[Math.max(0, pant)].id, ULT); let parado = false;
 // tocar una pantalla gigante abre su vídeo
-let t0 = null; addEventListener('pointerdown', e => { t0 = e.target.closest('a,button,dialog,#visita,#todos,footer') ? null : [e.clientX, e.clientY]; }); addEventListener('pointerup', e => { if (!t0 || !mundo || Math.hypot(e.clientX - t0[0], e.clientY - t0[1]) > 9) return; const v = mundo.toca(e.clientX, e.clientY); if (v >= 0) abre(ULT[v].id, ULT); }); if (!tactil) addEventListener('pointermove', e => { document.body.style.cursor = mundo && !e.target.closest('a,button,#todos,footer,dialog') && mundo.toca(e.clientX, e.clientY) >= 0 ? 'pointer' : ''; });
+let t0 = null; addEventListener('pointerdown', e => { t0 = e.target.closest('a,button,dialog,#visita,#todos,#guias,footer') ? null : [e.clientX, e.clientY]; }); addEventListener('pointerup', e => { if (!t0 || !mundo || Math.hypot(e.clientX - t0[0], e.clientY - t0[1]) > 9) return; const v = mundo.toca(e.clientX, e.clientY); if (v >= 0) abre(ULT[v].id, ULT); }); if (!tactil) addEventListener('pointermove', e => { document.body.style.cursor = mundo && !e.target.closest('a,button,#todos,#guias,footer,dialog') && mundo.toca(e.clientX, e.clientY) >= 0 ? 'pointer' : ''; });
 
 pintaVideos(); alBajar();
 function sin3d() { raiz.classList.add('sin3d'); const o = vert() ? 'v' : 'h'; for (const e of todo('.esc')) e.style.backgroundImage = `url(fondos/${e.dataset.fondo}-${o}.jpg)`; $('entra').closest('.bts').hidden = true; if (ULT.length) { const e = $('enPantalla'); e.hidden = false; e.lastElementChild.textContent = ULT[0].titulo; } }

@@ -7,6 +7,7 @@ La web entera es esta carpeta. Se sube tal cual a GitHub Pages (o a cualquier al
 - `videos.json` y `mini/`: los vídeos y sus miniaturas. **Se actualizan solos**: `.github/workflows/videos.yml` mira el canal cada hora y añade los nuevos, Shorts y largos. El tema de cada uno se decide por el título; si uno queda mal, cámbialo a mano en `videos.json` (`decide`, `posicion`, `reglas`, `entreno`, `sala` o `familias`) y ya no se toca.
 - `portadas/`: la portada de cada vídeo, una escena 3D con los avatares y un titular. **También se hacen solas** cuando entra un vídeo nuevo (`herramientas/portadas/haz.mjs`): el titular sale del título y la escena, del tema. Para elegirlos tú, apúntalo en `herramientas/portadas/a-mano.json` y ejecuta `node herramientas/portadas/haz.mjs ID`. El código de las escenas está en `herramientas/portadas/codigo/`.
 - `juego/`: el videojuego (`zona14.html`) y la página que lo abre a pantalla completa con el botón de volver.
+- `guias/` y `central/`: las imágenes del apartado de guías y las jugadas en 3D de «Si eres central». De momento solo se juega la primera: las otras nueve no están en estos archivos.
 - `fondos/`: fotos fijas para la carga y para navegadores sin 3D, y la imagen que sale al compartir el enlace (`compartir.jpg`).
 
 Para probarla en tu ordenador hace falta un servidor (`python3 -m http.server` en esta carpeta): abriendo `index.html` con doble clic no cargan ni los vídeos ni el 3D.
