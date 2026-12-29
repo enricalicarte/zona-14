@@ -8,6 +8,7 @@ La web entera es esta carpeta. Se sube tal cual a GitHub Pages (o a cualquier al
 - `portadas/`: la portada de cada vídeo, una escena 3D con los avatares y un titular. **También se hacen solas** cuando entra un vídeo nuevo (`herramientas/portadas/haz.mjs`): el titular sale del título y la escena, del tema. Para elegirlos tú, apúntalo en `herramientas/portadas/a-mano.json` y ejecuta `node herramientas/portadas/haz.mjs ID`. El código de las escenas está en `herramientas/portadas/codigo/`.
 - `juego/`: el videojuego (`zona14.html` y su código, `zona14.js`) y la página que lo abre a pantalla completa con el botón de volver. Para cambiar de versión: `node herramientas/parte-juego.mjs ruta/al/index.html`.
 - **Firebase:** la dirección pública es la de Firebase Hosting. `.github/workflows/firebase.yml` la publica sola con cada cambio, usando el secreto `FIREBASE_KEY`. Ahí va solo lo ligero; el 3D, las miniaturas, `videos.json` y el código del juego se cargan por detrás desde GitHub Pages, así que GitHub Pages tiene que seguir activo.
+- `juego/`: el videojuego (`zona14.html`) y la página que lo abre a pantalla completa con el botón de volver.
 - `guias/` y `central/`: las imágenes del apartado de guías y las jugadas en 3D de «Si eres central». De momento solo se juega la primera: las otras nueve no están en estos archivos.
 - `fondos/`: fotos fijas para la carga y para navegadores sin 3D, y la imagen que sale al compartir el enlace (`compartir.jpg`).
 
