@@ -5,19 +5,19 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), cl = (v, a, b) =>
 const ORO = '#ffd23f', CAL = '#f7f8f4';
 
 // Paradas de la cámara. s: sección, u: dónde de la sección (0 arriba, 1 abajo), a: momento del día,
-// h y v: [cámara, punto al que mira, apertura] en horizontal y en vertical; d: desvío del encuadre para dejar sitio al texto [x, y]
+// h y v: [cámara, punto al que mira, apertura] en horizontal y en vertical; d: desvío del encuadre para dejar sitio al texto [x, y]; q: la cámara llega y sale parada
 export const PARADAS = [
   { s: 'inicio', u: 0, a: 'tarde', h: [[-9, 1.9, 172], [5.4, 6.6, 140], 42], v: [[4, 1.8, 185], [6, 5, 146], 68], d: [[-.09, .02], [0, .12]] },
-  { s: 'inicio', u: .85, a: 'tarde', h: [[5, 21, 160], [4, 2, 84], 48], v: [[6, 24, 172], [6, 2, 84], 60], d: [[0, 0], [0, 0]] },
-  { s: 'zona', u: .2, a: 'tarde', h: [[0, 112, 46], [0, 0, 2], 44], v: [[-12, 150, .2], [0, 0, 0], 52], d: [[-.17, 0], [0, .13]] },
-  { s: 'zona', u: .66, a: 'tarde', h: [[0, 98, 38], [0, 0, 1], 44], v: [[-10, 140, .2], [0, 0, 0], 52], d: [[-.17, 0], [0, .13]] },
-  { s: 'zona', u: .97, a: 'tarde', h: [[-12, 6, 0], [36, 1.8, 0], 50], v: [[-14, 7, 0], [36, 2.4, 0], 62], d: [[-.08, 0], [0, .1]] },
+  { s: 'inicio', u: .9, a: 'tarde', h: [[-6, 40, 130], [0, 2, 20], 48], v: [[-4, 46, 146], [0, 2, 24], 60], d: [[0, 0], [0, 0]] },
   { s: 'videos', u: .05, a: 'noche', h: [[-60, 8.6, 0], [-20, 5, 0], 50], v: [[-60, 7, 0], [-20, 5.6, 0], 56], d: [[0, 0], [0, .05]] },
-  { s: 'videos', u: .93, a: 'noche', h: [[10, 4.6, 0], [50, 5, 0], 50], v: [[8, 4.8, 0], [50, 5.4, 0], 56], d: [[0, 0], [0, .05]] },
-  { s: 'juego', u: .12, a: 'noche', h: [[86, 5, 14], [94, 2, -8], 42], v: [[91, 5.6, 15], [94, 1.6, -8], 46], d: [[-.17, 0], [0, .24]] },
-  { s: 'juego', u: .9, a: 'noche', h: [[101, 4, 12], [94, 2, -7], 42], v: [[97, 4.8, 13], [94, 1.6, -8], 46], d: [[-.17, 0], [0, .24]] },
-  { s: 'ciudad', u: .25, a: 'noche', h: [[-122, 70, 190], [6, 0, 50], 44], v: [[-104, 96, 262], [0, 0, 60], 56], d: [[-.12, .03], [0, .12]] },
+  { s: 'videos', u: .95, a: 'noche', h: [[-11, 4.6, 0], [30, 5, 0], 50], v: [[-13, 4.8, 0], [30, 5.4, 0], 56], d: [[0, 0], [0, .05]] },
+  { s: 'juego', u: .04, a: 'noche', h: [[86, 5, 14], [94, 2, -8], 42], v: [[91, 5.6, 15], [94, 1.6, -8], 46], d: [[-.17, 0], [0, .24]] },
+  { s: 'juego', u: .95, a: 'noche', h: [[101, 4, 12], [94, 2, -7], 42], v: [[97, 4.8, 13], [94, 1.6, -8], 46], d: [[-.17, 0], [0, .24]] },
+  { s: 'zona', u: .06, q: 1, a: 'noche', h: [[0, 112, 46], [0, 0, 2], 44], v: [[-12, 150, .2], [0, 0, 0], 52], d: [[-.17, 0], [0, .13]] },
+  { s: 'zona', u: .95, q: 1, a: 'noche', h: [[0, 98, 38], [0, 0, 1], 44], v: [[-10, 140, .2], [0, 0, 0], 52], d: [[-.17, 0], [0, .13]] },
+  { s: 'ciudad', u: .04, a: 'noche', h: [[-122, 70, 190], [6, 0, 50], 44], v: [[-104, 96, 262], [0, 0, 60], 56], d: [[-.12, .03], [0, .12]] },
   { s: 'ciudad', u: 1, a: 'noche', h: [[-40, 84, 214], [6, 0, 50], 44], v: [[-40, 110, 276], [0, 0, 60], 56], d: [[-.12, .03], [0, .12]] }];
+const N_ = s => PARADAS.findIndex(k => k.s === s), iV = N_('videos'), iZ = N_('zona'), iC = N_('ciudad');
 export const LUGARES = { ciudad: ['Toda la ciudad', [0, 0, 56], 235, .52], estadio: ['Estadio', [0, 0, 0], 96, .5], campo1: ['Campo 1', [96, 0, 112], 66, .5], campo2: ['Campo 2', [-96, 0, 112], 66, .5], pabellon: ['Pabellón', null, 44, .8], street: ['Street', [94, 0, -6], 40, .86] };
 
 export async function abreMundo({ lienzo, movil = false, apagon, calma = false, prueba = false }) {
@@ -50,7 +50,7 @@ export async function abreMundo({ lienzo, movil = false, apagon, calma = false, 
   // ---------- recorrido
   let Y = [], esc = 0, meta = 0; const pA = V(), qA = V(), p = V(), q = V(), des = [0, 0]; let fov = 44;
   const ruta = y => { const n = Y.length - 1; let i = 0; while (i < n - 1 && y > Y[i + 1]) i++; const k = vert() ? 'v' : 'h', kd = vert() ? 1 : 0, P = j => PARADAS[cl(j, 0, n)], u = cl((y - Y[i]) / Math.max(1, Y[i + 1] - Y[i]), 0, 1), h = Y[i + 1] - Y[i] || 1;
-    const c = (f, o) => { const a = f(P(i)), b = f(P(i + 1)), ma = i > 0 ? (b - f(P(i - 1))) / (Y[i + 1] - Y[i - 1]) * h : 0, mb = i + 1 < n ? (f(P(i + 2)) - a) / (Y[i + 2] - Y[i]) * h : 0, u2 = u * u, u3 = u2 * u; return a * (2 * u3 - 3 * u2 + 1) + ma * (u3 - 2 * u2 + u) + b * (3 * u2 - 2 * u3) + mb * (u3 - u2); };
+    const c = (f, o) => { const a = f(P(i)), b = f(P(i + 1)), ma = i > 0 && !P(i).q ? (b - f(P(i - 1))) / (Y[i + 1] - Y[i - 1]) * h : 0, mb = i + 1 < n && !P(i + 1).q ? (f(P(i + 2)) - a) / (Y[i + 2] - Y[i]) * h : 0, u2 = u * u, u3 = u2 * u; return a * (2 * u3 - 3 * u2 + 1) + ma * (u3 - 2 * u2 + u) + b * (3 * u2 - 2 * u3) + mb * (u3 - u2); };
     pA.set(c(o => o[k][0][0]), Math.max(1.2, c(o => o[k][0][1])), c(o => o[k][0][2])); qA.set(c(o => o[k][1][0]), c(o => o[k][1][1]), c(o => o[k][1][2])); const e = sm(u); return { fov: mix(P(i)[k][2], P(i + 1)[k][2], e), dx: mix(P(i).d[kd][0], P(i + 1).d[kd][0], e), dy: mix(P(i).d[kd][1], P(i + 1).d[kd][1], e), amb: (u < .5 ? P(i) : P(i + 1)).a, i, u }; };
   // ---------- modo libre: girar, acercar y saltar de sitio en sitio
   const L = { on: false, k: 0, az: .6, el: .5, r: 235, t: V(0, 0, 56), az_: .6, el_: .5, r_: 235, t_: V(0, 0, 56), lugar: 'ciudad', giro: 1 };
@@ -64,9 +64,9 @@ export async function abreMundo({ lienzo, movil = false, apagon, calma = false, 
     L.k = cl(L.k + (L.on ? dt : -dt) / (calma ? .01 : 1.5), 0, 1); if (L.k > 0) { const w = 1 - Math.exp(-dt * 3.2); if (L.giro && !calma) L.az_ += dt * .035; L.az += (L.az_ - L.az) * w; L.el += (L.el_ - L.el) * w; L.r += (L.r_ - L.r) * w; L.t.lerp(L.t_, w); const e = sm(L.k), d = V(Math.sin(L.az) * Math.cos(L.el), Math.sin(L.el), Math.cos(L.az) * Math.cos(L.el)).multiplyScalar(L.r).add(L.t); p.lerp(d, e); p.y = Math.max(1.4, p.y); q.lerp(L.t, e); fov = mix(fov, vert() ? 54 : 44, e); des[0] *= 1 - e; des[1] = mix(des[1], vert() ? .04 : 0, e); }
     pasoLuz(dt);
     // zonas: se encienden una a una y la 14 se queda en oro
-    const [a, b] = [Y[2] - (Y[2] - Y[1]) * .35, Y[3]], uu = L.k > .5 ? 0 : cl((esc - a) / (b - a), 0, 1), sal = L.k > .5 ? 1 : cl((esc - Y[4]) / ((Y[5] - Y[4]) * .3), 0, 1); uz = uu; zonas.visible = uu > 0 && sal < 1; if (zonas.visible) { lineaM.opacity = .8 * sm(uu * 5) * (1 - sal); for (const z of Z18) { const t = sm((uu * 1.25 - .06 - z.i * .038) * 9), fin = sm((uu - .74) * 6); z.fo.material.opacity = (z.es ? .92 * Math.max(t * .3, fin) : t * .16 * (1 - fin * .7)) * (1 - sal); z.nu.material.opacity = (z.es ? 1 : mix(.92, .3, fin)) * t * (1 - sal); } }
-    const hz = Math.max(sm((uu - .82) * 6), sal > 0 || L.k > .5 ? 1 : 0) * (amb === 'noche' ? 1 : .55) * (info.s === 'juego' ? .5 : 1); const lejos = sm((Math.hypot(p.x - ha.position.x, p.z) - 14) / 34); ha.visible = hz > .01; haM.uniforms.uO.value = hz * mix(.1, .85, lejos); haM.uniforms.uT.value = T; ha.userData.s.material.opacity = hz * mix(.12, .5, lejos);
-    pant.visible = L.k < .5 && esc > Y[4] + (Y[5] - Y[4]) * .5 && esc < Y[7] - (Y[7] - Y[6]) * .3; uv = cl((esc - Y[5]) / (Y[6] - Y[5]), 0, 1);
+    const a = Y[iZ] - (Y[iZ] - Y[iZ - 1]) * .35, b = Y[iZ + 1], uu = L.k > .5 ? 0 : cl((esc - a) / (b - a), 0, 1), sal = L.k > .5 ? 1 : cl((esc - b) / ((Y[iC] - b) * .6), 0, 1); uz = uu; zonas.visible = uu > 0 && sal < 1; if (zonas.visible) { lineaM.opacity = .8 * sm(uu * 5) * (1 - sal); for (const z of Z18) { const t = sm((uu * 1.25 - .06 - z.i * .038) * 9), fin = sm((uu - .74) * 6); z.fo.material.opacity = (z.es ? .92 * Math.max(t * .3, fin) : t * .16 * (1 - fin * .7)) * (1 - sal); z.nu.material.opacity = (z.es ? 1 : mix(.92, .3, fin)) * t * (1 - sal); } }
+    const hz = Math.max(sm((uu - .82) * 6), sal > 0 || L.k > .5 ? 1 : 0, amb === 'noche' && uu < .2 ? 1 - sm(uu * 5) : 0) * (amb === 'noche' ? 1 : .55) * (info.s === 'juego' ? .5 : 1); const lejos = sm((Math.hypot(p.x - ha.position.x, p.z) - 14) / 34); ha.visible = hz > .01; haM.uniforms.uO.value = hz * mix(.1, .85, lejos); haM.uniforms.uT.value = T; ha.userData.s.material.opacity = hz * mix(.12, .5, lejos);
+    pant.visible = L.k < .5 && esc > Y[iV] - (Y[iV] - Y[iV - 1]) * .5 && esc < Y[iV + 2] - (Y[iV + 2] - Y[iV + 1]) * .3; uv = cl((esc - Y[iV]) / (Y[iV + 1] - Y[iV]), 0, 1);
     info.v = PAN.length ? cl(Math.round((p.x + 15 + 43) / 10.6), 0, PAN.length - 1) : -1;
     if (movil || calidad < 1) { ren.shadowMap.autoUpdate = false; if ((cont = (cont + 1) % 3) === 0) ren.shadowMap.needsUpdate = true; }
     cam.position.copy(p); cam.fov = fov; cam.setViewOffset(W, H, des[0] * W, des[1] * H, W, H); cam.lookAt(q); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
