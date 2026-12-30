@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'estilo.css', 'web.js', 'juego/*.html', 'fondos/**', 'letras/**', 'guias/**', 'gracias/**', 'legal/**', 'tienda/**', '*/jugadas.bin', 'firebase.json', 'herramientas/*.mjs', '.github/workflows/firebase.yml']
+    paths: ['index.html', 'estilo.css', 'web.js', 'juego/*.html', 'fondos/**', 'letras/**', 'guias/**', 'gracias/**', 'gratis/**', 'aprietan/**', 'legal/**', 'tienda/**', '*/jugadas.bin', 'firebase.json', 'herramientas/*.mjs', '.github/workflows/firebase.yml']
 permissions: { contents: read, id-token: write }
 concurrency: firebase
 env: { PROYECTO: futbol-zona14, NUMERO: '1092475831363' }

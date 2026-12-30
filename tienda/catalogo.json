@@ -4,6 +4,7 @@
   "moneda": "eur",
   "pagos": { "tarjeta": true, "bizum": false },
   "impuesto": "txcd_10000000",
+  "regalo": { "id": "aprietan", "titulo": "Cuando te aprietan", "archivo": "Cuando te aprietan - Zona 14.pdf", "frase": "Seis jugadas para salir de la presión, de portero a delantero." },
   "pack": { "id": "pack", "titulo": "Las ocho guías", "precio": 2900, "frase": "Las cinco posiciones, fútbol sala y las formaciones de fútbol 7 y de fútbol 11." },
   "guias": [
     { "id": "portero", "titulo": "Si eres portero", "precio": 500, "frase": "Cuándo salir, cuándo esperar y cómo jugar con los pies.", "archivo": "Si eres portero - Zona 14.pdf" },
