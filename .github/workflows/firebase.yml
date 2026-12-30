@@ -1,30 +1,41 @@
-# Publica la web en Firebase Hosting. Necesita el secreto FIREBASE_KEY (la clave de la cuenta de servicio, en JSON)
+# Publica la web y la tienda en Firebase. GitHub entra sin clave (herramientas/prepara-firebase.sh lo deja preparado).
+# Con los secretos STRIPE_KEY y CLAVE_GUIAS publica también la tienda; sin ellos, solo la web.
+# CORREO_USUARIO y CORREO_CLAVE (Gmail con contraseña de aplicación) mandan el enlace de la compra por correo
 name: Publicar en Firebase
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'estilo.css', 'web.js', 'juego/*.html', 'fondos/**', 'letras/**', 'guias/**', 'central/**', 'firebase.json', 'herramientas/firebase.mjs', '.github/workflows/firebase.yml']
-permissions: { contents: read }
+    paths: ['index.html', 'estilo.css', 'web.js', 'juego/*.html', 'fondos/**', 'letras/**', 'guias/**', 'gracias/**', 'legal/**', 'tienda/**', '*/jugadas.bin', 'firebase.json', 'herramientas/*.mjs', '.github/workflows/firebase.yml']
+permissions: { contents: read, id-token: write }
 concurrency: firebase
+env: { PROYECTO: futbol-zona14, NUMERO: '' }
 jobs:
   publicar:
     runs-on: ubuntu-latest
-    env: { CLAVE: '${{ secrets.FIREBASE_KEY }}' }
+    env: { STRIPE_KEY: '${{ secrets.STRIPE_KEY }}', CLAVE_GUIAS: '${{ secrets.CLAVE_GUIAS }}', CORREO_USUARIO: '${{ secrets.CORREO_USUARIO }}', CORREO_CLAVE: '${{ secrets.CORREO_CLAVE }}' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - id: datos
-        name: Leer el proyecto de la clave
+      - id: hay
         run: |
-          if [ -z "$CLAVE" ]; then echo "Falta el secreto FIREBASE_KEY: no se publica nada"; exit 0; fi
-          echo "proyecto=$(node -p 'JSON.parse(process.env.CLAVE).project_id')" >> "$GITHUB_OUTPUT"
-      - if: steps.datos.outputs.proyecto
-        run: node herramientas/firebase.mjs "https://${{ steps.datos.outputs.proyecto }}.web.app"
-      - if: steps.datos.outputs.proyecto
-        uses: FirebaseExtended/action-hosting-deploy@v0
+          if [ -z "$NUMERO" ]; then echo "Falta el número del proyecto: no se publica nada"; exit 0; fi
+          echo "web=1" >> "$GITHUB_OUTPUT"; if [ -n "$STRIPE_KEY" ] && [ -n "$CLAVE_GUIAS" ]; then echo "tienda=1" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.hay.outputs.web
+        uses: google-github-actions/auth@v2
         with:
-          firebaseServiceAccount: ${{ secrets.FIREBASE_KEY }}
-          projectId: ${{ steps.datos.outputs.proyecto }}
-          channelId: live
+          workload_identity_provider: projects/${{ env.NUMERO }}/locations/global/workloadIdentityPools/github/providers/zona14
+          service_account: publica@${{ env.PROYECTO }}.iam.gserviceaccount.com
+      - if: steps.hay.outputs.web
+        run: node herramientas/guias.mjs && node herramientas/firebase.mjs && npm i -g firebase-tools@16
+      - if: steps.hay.outputs.tienda
+        name: Publicar la tienda
+        run: |
+          node -e 'const e=process.env,c=JSON.parse(require("fs").readFileSync("tienda/catalogo.json"));process.stdout.write(JSON.stringify({stripe:e.STRIPE_KEY,guias:e.CLAVE_GUIAS,base:c.direccion,pdf:"https://enricalicarte.github.io/zona-14/pdf",correo:{usuario:e.CORREO_USUARIO,clave:e.CORREO_CLAVE}}))' | firebase functions:secrets:set TIENDA --data-file - --project "$PROYECTO" --force
+          (cd tienda && npm i --omit=dev --no-audit --no-fund)
+          firebase deploy --only functions,hosting --project "$PROYECTO" --non-interactive --force
+          node herramientas/stripe.mjs "https://$PROYECTO.web.app"
+      - if: steps.hay.outputs.web && !steps.hay.outputs.tienda
+        name: Publicar solo la web
+        run: firebase deploy --only hosting --project "$PROYECTO" --non-interactive

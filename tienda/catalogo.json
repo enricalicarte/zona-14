@@ -1,0 +1,18 @@
+{
+  "abierta": false,
+  "direccion": "https://futbol-zona14.web.app",
+  "moneda": "eur",
+  "pagos": { "tarjeta": true, "bizum": false },
+  "impuesto": "txcd_10000000",
+  "pack": { "id": "pack", "titulo": "Las ocho guías", "precio": 2900, "frase": "Las cinco posiciones, fútbol sala y las formaciones de fútbol 7 y de fútbol 11." },
+  "guias": [
+    { "id": "portero", "titulo": "Si eres portero", "precio": 500, "frase": "Cuándo salir, cuándo esperar y cómo jugar con los pies.", "archivo": "Si eres portero - Zona 14.pdf" },
+    { "id": "central", "titulo": "Si eres central", "precio": 500, "frase": "Salir, aguantar o retroceder. Y sacar el balón sin regalarlo.", "archivo": "Si eres central - Zona 14.pdf" },
+    { "id": "banda", "titulo": "Si juegas en banda", "precio": 500, "frase": "Encarar, centrar, doblar y volver a defender.", "archivo": "Si juegas en banda - Zona 14.pdf" },
+    { "id": "pivote", "titulo": "Si eres pivote", "precio": 500, "frase": "Dar salida, cambiar de lado y tapar el centro al perderla.", "archivo": "Si eres pivote - Zona 14.pdf" },
+    { "id": "delantero", "titulo": "Si eres delantero", "precio": 500, "frase": "Correr a la espalda, aguantar al central y rematar.", "archivo": "Si eres delantero - Zona 14.pdf" },
+    { "id": "f7", "titulo": "Formaciones de fútbol 7", "precio": 500, "frase": "Cinco formaciones que se mueven y diez jugadas para entenderlas.", "archivo": "Formaciones de fútbol 7 - Zona 14.pdf" },
+    { "id": "f11", "titulo": "Formaciones de fútbol 11", "precio": 500, "frase": "Del 4-3-3 al 3-4-3: qué te da cada una y qué te quita.", "archivo": "Formaciones de fútbol 11 - Zona 14.pdf" },
+    { "id": "sala", "titulo": "Tácticas de fútbol sala", "precio": 500, "frase": "Quitarte la marca, el dos contra uno, el córner y el doble penalti.", "archivo": "Tácticas de fútbol sala - Zona 14.pdf" }
+  ]
+}
