@@ -50,10 +50,11 @@ export function tienda({ cat, base, stripe, stripeUrl = 'https://api.stripe.com'
 
   // de las descargas gratis solo se sabe cuántas: los robots no cuentan, ni dos toques seguidos en el mismo botón
   const robot = q => /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|curl|wget|python|headless/i.test(q.get?.('user-agent') || ''); let regalo = null; const toques = new Map();
-  const apunta = async (q, k, de) => { if (!cuenta || robot(q)) return; const t = Date.now(), quien = k + (q.get('fastly-client-ip') || q.get('x-forwarded-for') || q.ip || '') + q.get('user-agent'); if (t - (toques.get(quien) || 0) < 2e4) return; if (toques.size > 5000) toques.clear(); toques.set(quien, t); try { await cuenta.suma(k, de); } catch (e) { registra('cuenta', e.message); } };
+  // v: número al azar de cada visita. Instagram pide el PDF y luego lo vuelve a pedir Chrome con la misma dirección: es una sola descarga
+  const apunta = async (q, k, de, v) => { if (!cuenta || robot(q)) return; const t = Date.now(), quien = v ? k + v : k + (q.get('fastly-client-ip') || q.get('x-forwarded-for') || q.ip || '') + q.get('user-agent'); if (t - (toques.get(quien) || 0) < (v ? 36e5 : 2e4)) return; if (toques.size > 5000) toques.clear(); toques.set(quien, t); try { await cuenta.suma(k, de, v); } catch (e) { registra('cuenta', e.message); } };
 
   const R = {
-    'GET /api/gratis': async (q, r) => { if (!cat.regalo) return r.redirect(303, `${base}/guias/`); regalo ||= await bajaRegalo(cat.regalo.id); await apunta(q, 'pdf', String(q.query.de || '')); const n = cat.regalo.archivo;
+    'GET /api/gratis': async (q, r) => { if (!cat.regalo) return r.redirect(303, `${base}/guias/`); regalo ||= await bajaRegalo(cat.regalo.id); await apunta(q, 'pdf', String(q.query.de || ''), /^[a-z0-9]{8,14}$/.exec(q.query.v || '')?.[0]); const n = cat.regalo.archivo;
       r.set({ 'Content-Type': 'application/pdf', 'Content-Length': String(regalo.length), 'Content-Disposition': `attachment; filename="${n}"` }); r.end(regalo); },
     'POST /api/juega': async (q, r) => { await apunta(q, 'juega'); r.status(204).end(); },
     'GET /api/cuenta': async (q, r) => { if (!cuenta || q.query.c !== codigoCuenta(maestra)) return r.status(404).json({ estado: 'no' }); r.set('Content-Type', 'text/html; charset=utf-8'); r.end(pinta(await cuenta.lee(), base)); },

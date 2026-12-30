@@ -51,9 +51,11 @@ fs.mkdirSync(path.join(R, 'gratis'), { recursive: true }); fs.writeFileSync(path
 <section class="mas8"><div class="ancho"><h2>Y después, la de tu puesto</h2><p>Hay ocho guías más, con diez jugadas cada una. En todas puedes jugar una gratis.</p><div class="fila">${C.guias.map(x => `<a href="../${x.id}/index.html"><img src="../guias/tapa-${x.id}.webp" width="640" height="1139" alt="${li(x.titulo)}" loading="lazy" decoding="async"></a>`).join('')}</div></div></section>
 </main>
 ${pie}
-<script>const D=new URLSearchParams(location.search).get('de')||{instagram:'ig',youtu:'yt',tiktok:'tt'}[(/instagram|youtu|tiktok/.exec(document.referrer)||[])[0]];if(/^(ig|yt|tt)$/.test(D))baja.href='/api/gratis?de='+D;
+<script>const D=new URLSearchParams(location.search).get('de')||{instagram:'ig',youtu:'yt',tiktok:'tt'}[(/instagram|youtu|tiktok/.exec(document.referrer)||[])[0]];const V=Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>(x%36).toString(36)).join('');baja.href='/api/gratis?v='+V+(/^(ig|yt|tt)$/.test(D)?'&de='+D:'');
+// dentro de Instagram y compañía el PDF se baja con el navegador del móvil, y antes preguntan
+const DENTRO=/Instagram|FBA[NV]|TikTok|musical_ly|BytedanceWebview/i.test(navigator.userAgent);if(DENTRO&&/Android/i.test(navigator.userAgent))dice.textContent+=' Si te avisa de que sales de la aplicación, toca «Continuar».';
 if(new URLSearchParams(location.search).get('pdf')){dice.textContent='El PDF no ha bajado. Prueba otra vez dentro de un minuto.';history.replaceState(null,'',location.pathname)}
-baja.addEventListener('click',()=>{dice.textContent='Bajando el PDF. Tarda unos segundos: lo tendrás en tus descargas.'})</script></body></html>`); }
+baja.addEventListener('click',()=>{dice.textContent=DENTRO?'Bajando el PDF. Si te avisa de que sales de la aplicación, toca «Continuar». ¿No baja? Abre esta página en tu navegador desde el menú de los tres puntos.':'Bajando el PDF. Tarda unos segundos: lo tendrás en tus descargas.'})</script></body></html>`); }
 
 fs.writeFileSync(path.join(R, 'gracias/index.html'), cab('Tu compra: Zona 14', 'Descarga tu guía y abre las jugadas en 3D.', '<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">') + `<main class="ent"><div class="ancho" id="sitio"><h1>Un momento</h1><p class="esp" role="status">Estamos comprobando tu compra.</p></div></main>
 ${pie}
