@@ -17,7 +17,7 @@ const plano = (o, p = '', r = []) => { for (const [k, v] of Object.entries(o)) {
 const SESION = /^cs_(test|live)_[A-Za-z0-9]{10,200}$/, CORREO = /^[^\s@<>"',;]{1,64}@[^\s@<>"',;]{1,190}\.[^\s@<>"',;]{2,}$/;
 const tapa = c => c ? c.replace(/^(.{1,2})[^@]*(@.*)$/, '$1•••$2') : '';
 
-export function tienda({ cat, base, stripe, stripeUrl = 'https://api.stripe.com', maestra, bajaPdf, manda = null, registra = console.error }) {
+export function tienda({ cat, base, stripe, stripeUrl = 'https://api.stripe.com', maestra, bajaPdf, sella = null, manda = null, registra = console.error }) {
   const guias = new Map(cat.guias.map(g => [g.id, g])), que = id => id === 'pack' ? cat.guias : guias.has(id) ? [guias.get(id)] : null, articulo = id => id === 'pack' ? cat.pack : guias.get(id), pdfs = new Map(), veces = new Map();
   // con clave de prueba, la tarjeta 4242 paga siempre: solo se vende a quien trae el código, esté la tienda abierta o no
   const deMentira = /^(sk|rk)_test_/.test(stripe || ''), codigo = codigoEnsayo(maestra);
@@ -48,7 +48,7 @@ export function tienda({ cat, base, stripe, stripeUrl = 'https://api.stripe.com'
     'GET /api/entrega': async (q, r) => { const s = String(q.query.s || ''), m = await mira(s); if (m.estado !== 'pagado') return r.status(m.estado === 'no' ? 404 : 200).json({ estado: m.estado }); r.json({ estado: 'pagado', pack: m.id === 'pack', correo: manda && m.mandado ? tapa(m.correo) : '', guias: entrega(s, m.L) }); },
 
     'GET /api/pdf': async (q, r) => { const s = String(q.query.s || ''), g = String(q.query.g || ''), m = await mira(s); if (m.estado !== 'pagado' || !m.L.some(x => x.id === g)) return r.redirect(303, `${base}/gracias/?s=${SESION.test(s) ? s : ''}`);
-      if (!pdfs.has(g)) { if (pdfs.size > 1) pdfs.delete(pdfs.keys().next().value); pdfs.set(g, abre(await bajaPdf(g), claveDe(maestra, g))); } const f = pdfs.get(g), n = guias.get(g).archivo;
+      if (!pdfs.has(g)) { if (pdfs.size > 1) pdfs.delete(pdfs.keys().next().value); pdfs.set(g, abre(await bajaPdf(g), claveDe(maestra, g))); } let f = pdfs.get(g); const n = guias.get(g).archivo; if (sella && m.correo) try { f = await sella(f, m.correo, g); } catch (e) { registra('sello', g, e.message); }   // si el sello falla, la guía se entrega igual
       r.set({ 'Content-Type': 'application/pdf', 'Content-Length': String(f.length), 'Content-Disposition': `attachment; filename="${n.normalize('NFD').replace(/[^\x20-\x7e]/g, '')}"; filename*=UTF-8''${encodeURIComponent(n)}` }); r.end(f); },
 
     'POST /api/recupera': async (q, r) => { const c = String(q.body?.correo || '').trim().toLowerCase(); if (!manda) return r.status(503).json({ ok: false }); if (!CORREO.test(c)) return r.status(400).json({ ok: false }); if (frena(q, 5, 30)) return r.status(429).json({ ok: false });
