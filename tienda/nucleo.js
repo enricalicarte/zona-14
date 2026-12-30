@@ -8,6 +8,8 @@ import crypto from 'node:crypto';
 
 /** la clave de cada guía sale de la clave maestra; no hay que guardar ocho */
 export const claveDe = (maestra, id) => crypto.createHmac('sha256', maestra).update('guia:' + id).digest().subarray(0, 16).toString('base64url');
+/** con esto y una clave de prueba de Stripe se puede comprar de mentira aunque la tienda esté cerrada: /guias/?ensayo=… (lo escribe herramientas/enlace-ensayo.mjs) */
+export const codigoEnsayo = maestra => crypto.createHmac('sha256', maestra).update('ensayo').digest().subarray(0, 12).toString('base64url');
 export const cierra = (datos, clave) => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-128-gcm', Buffer.from(clave, 'base64url'), iv); return Buffer.concat([iv, c.update(datos), c.final(), c.getAuthTag()]); };
 export const abre = (z, clave) => { const d = crypto.createDecipheriv('aes-128-gcm', Buffer.from(clave, 'base64url'), z.subarray(0, 12)); d.setAuthTag(z.subarray(-16)); return Buffer.concat([d.update(z.subarray(12, -16)), d.final()]); };
 
@@ -17,6 +19,8 @@ const tapa = c => c ? c.replace(/^(.{1,2})[^@]*(@.*)$/, '$1•••$2') : '';
 
 export function tienda({ cat, base, stripe, stripeUrl = 'https://api.stripe.com', maestra, bajaPdf, manda = null, registra = console.error }) {
   const guias = new Map(cat.guias.map(g => [g.id, g])), que = id => id === 'pack' ? cat.guias : guias.has(id) ? [guias.get(id)] : null, articulo = id => id === 'pack' ? cat.pack : guias.get(id), pdfs = new Map(), veces = new Map();
+  // con clave de prueba, la tarjeta 4242 paga siempre: solo se vende a quien trae el código, esté la tienda abierta o no
+  const deMentira = /^(sk|rk)_test_/.test(stripe || ''), codigo = codigoEnsayo(maestra);
   async function pide(metodo, ruta, datos) {
     const q = datos ? new URLSearchParams(plano(datos)) : null, r = await fetch(`${stripeUrl}/v1/${ruta}${metodo === 'GET' && q ? '?' + q : ''}`, { method: metodo, headers: { Authorization: `Bearer ${stripe}`, 'Stripe-Version': '2026-05-27.dahlia', ...(metodo === 'POST' ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}) }, body: metodo === 'POST' ? q : undefined, signal: AbortSignal.timeout(20000) }), d = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(d.error?.message || 'Stripe ' + r.status), { estado: r.status, codigo: d.error?.code }); return d; }
@@ -33,9 +37,9 @@ export function tienda({ cat, base, stripe, stripeUrl = 'https://api.stripe.com'
   const frena = (q, n, min) => { const k = q.path + (q.ip || q.get?.('x-forwarded-for') || ''), t = Date.now(), v = (veces.get(k) || []).filter(x => t - x < min * 6e4); v.push(t); veces.set(k, v); if (veces.size > 5000) veces.clear(); return v.length > n; };
 
   const R = {
-    'POST /api/compra': async (q, r) => { const { g, m } = q.body || {}, a = que(g) && articulo(g), bizum = m === 'bizum', vuelve = e => r.redirect(303, `${base}/guias/?aviso=${e}#${guias.has(g) ? g : 'pack'}`);
-      if (!a) return vuelve('error'); if (!cat.abierta || !cat.pagos[bizum ? 'bizum' : 'tarjeta']) return vuelve('cerrada'); if (frena(q, 20, 10)) return vuelve('espera');
-      const meta = { tienda: 'zona14', guia: g }, d = { mode: 'payment', locale: 'auto', success_url: enlace('{CHECKOUT_SESSION_ID}'), cancel_url: `${base}/guias/#${g}`, metadata: meta, payment_intent_data: { metadata: meta },
+    'POST /api/compra': async (q, r) => { const { g, m } = q.body || {}, a = que(g) && articulo(g), bizum = m === 'bizum', ensaya = deMentira && q.body?.p === codigo, con = ensaya ? `ensayo=${codigo}` : '', vuelve = e => r.redirect(303, `${base}/guias/?${con && con + '&'}aviso=${e}#${guias.has(g) ? g : 'pack'}`);
+      if (!a) return vuelve('error'); if (!(deMentira ? ensaya : cat.abierta) || !cat.pagos[bizum ? 'bizum' : 'tarjeta']) return vuelve('cerrada'); if (frena(q, 20, 10)) return vuelve('espera');
+      const meta = { tienda: 'zona14', guia: g }, d = { mode: 'payment', locale: 'auto', success_url: enlace('{CHECKOUT_SESSION_ID}'), cancel_url: `${base}/guias/${con && '?' + con}#${g}`, metadata: meta, payment_intent_data: { metadata: meta },
         line_items: { 0: { quantity: 1, price_data: { currency: cat.moneda, unit_amount: a.precio, tax_behavior: 'inclusive', product_data: { name: `${a.titulo}${g === 'pack' ? ' de Zona 14' : ' · Guía de Zona 14'}`, description: 'PDF para descargar y jugadas en 3D. Lo recibes al momento.', images: { 0: `${base}/guias/tapa-${g}.jpg` }, tax_code: cat.impuesto } } } } };
       if (bizum) Object.assign(d, { payment_method_types: { 0: 'bizum' }, consent_collection: { terms_of_service: 'required' }, custom_text: { terms_of_service_acceptance: { message: `Acepto las [condiciones](${base}/legal/). Quiero recibir la guía ya y sé que, al recibirla, no podré desistir de la compra.` } } });   // aquí vende el titular
       else d.managed_payments = { enabled: true };   // aquí vende Stripe (Link) y se ocupa del IVA

@@ -12,6 +12,7 @@ La web entera es esta carpeta. Se sube tal cual a GitHub Pages (o a cualquier al
   - Secretos en GitHub: `STRIPE_KEY`, `CLAVE_GUIAS` y, para mandar correos, `CORREO_USUARIO` y `CORREO_CLAVE`. Ninguno va nunca en los archivos.
   - `impuesto` es el tipo de producto para el IVA. Está puesto el general de servicios digitales; si un gestor confirma que cuenta como libro digital, sería `txcd_10302000`.
   - Ensayo sin cobrar: `herramientas/ensayo/` tiene un Stripe y un buzón de mentira y las compras de prueba.
+- **Probar una compra sin abrir la tienda:** con la clave de prueba de Stripe en `STRIPE_KEY`, `node herramientas/enlace-ensayo.mjs <clave maestra>` da un enlace privado que enseña botones de compra de prueba. Con una clave de prueba nadie más puede comprar, aunque `abierta` diga que sí; con la clave real, el enlace deja de servir.
 - **Del vídeo a su guía:** `SUYA`, en `web.js`, dice qué guía sale debajo de cada vídeo. Los nuevos la llevan solos si son de fútbol sala o si el título empieza por «Si eres central», «Si juegas en banda»…
 - `guias/`, `gracias/`, `legal/`: el catálogo, la entrega y los textos legales (los escribe `herramientas/guias.mjs`). `central/`, `portero/`…: las jugadas en 3D; las que se venden van cifradas en `jugadas.bin`. `pdf/`: los PDF, cifrados.
 - `fondos/`: fotos fijas para la carga y para navegadores sin 3D, y la imagen que sale al compartir el enlace (`compartir.jpg`).
