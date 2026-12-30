@@ -1,17 +1,18 @@
 // Cuenta las descargas de la guía gratis. Cada una es un archivo vacío con la fecha en el nombre, en un cajón privado de Google Cloud.
-// No se guarda quién es: ni dirección, ni correo, ni aparato
+// No se guarda quién es: ni dirección, ni correo, ni aparato. Solo, si se sabe, de qué red viene (ig, yt o tt)
 import crypto from 'node:crypto';
 export const hoy = (d = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(d);
-/** junta los nombres «pdf/2026-12-30/…» en { pdf: { '2026-12-30': 3 } } */
-export const junta = nombres => { const R = {}; for (const n of nombres) { const [k, d] = n.split('/'); if (!d) continue; (R[k] ||= {})[d] = (R[k][d] || 0) + 1; } return R; };
+export const REDES = { ig: 'Instagram', yt: 'YouTube', tt: 'TikTok' }; const red = de => Object.hasOwn(REDES, de) ? de + '_' : '';
+/** junta los nombres «pdf/2026-12-30/ig_…» en { pdf: { '2026-12-30': 3 }, redes: { ig: 1, '': 2 } } */
+export const junta = nombres => { const R = {}; for (const n of nombres) { const [k, d, x = ''] = n.split('/'); if (!d) continue; (R[k] ||= {})[d] = (R[k][d] || 0) + 1; if (k === 'pdf') { const r = /^([a-z]{2})_/.exec(x)?.[1] || ''; (R.redes ||= {})[r] = (R.redes[r] || 0) + 1; } } return R; };
 /** para ensayar sin nube */
-export const memoria = () => { const L = []; return { suma: async k => { L.push(`${k}/${hoy()}/${L.length}`); }, lee: async () => junta(L) }; };
+export const memoria = () => { const L = []; return { suma: async (k, de) => { L.push(`${k}/${hoy()}/${red(de)}${L.length}`); }, lee: async () => junta(L) }; };
 export function nube(proyecto) { const cajon = `${proyecto}-cuenta`, G = 'https://storage.googleapis.com'; let ficha = '', vale = 0;
   const pide = async (ruta, o = {}) => { if (Date.now() > vale) { const r = await fetch('http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token', { headers: { 'Metadata-Flavor': 'Google' }, signal: AbortSignal.timeout(3000) }), d = await r.json(); ficha = d.access_token; vale = Date.now() + (d.expires_in - 120) * 1000; }
     return fetch(G + ruta, { ...o, headers: { Authorization: `Bearer ${ficha}`, ...o.headers }, signal: AbortSignal.timeout(6000) }); };
   const crea = async () => { const r = await pide(`/storage/v1/b?project=${proyecto}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: cajon, location: 'EUROPE-WEST1', iamConfiguration: { uniformBucketLevelAccess: { enabled: true }, publicAccessPrevention: 'enforced' } }) }); if (!r.ok && r.status !== 409) throw new Error('cajón ' + r.status + ' ' + (await r.text()).slice(0, 200)); };
   const pon = n => pide(`/upload/storage/v1/b/${cajon}/o?uploadType=media&name=${encodeURIComponent(n)}`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '' });
-  return { async suma(k) { const n = `${k}/${hoy()}/${crypto.randomBytes(8).toString('hex')}`; let r = await pon(n); if (r.status === 404) { await crea(); r = await pon(n); } if (!r.ok) throw new Error('cuenta ' + r.status + ' ' + (await r.text()).slice(0, 200)); },
+  return { async suma(k, de) { const n = `${k}/${hoy()}/${red(de)}${crypto.randomBytes(8).toString('hex')}`; let r = await pon(n); if (r.status === 404) { await crea(); r = await pon(n); } if (!r.ok) throw new Error('cuenta ' + r.status + ' ' + (await r.text()).slice(0, 200)); },
     async lee() { const L = []; let p = ''; for (let i = 0; i < 200; i++) { const r = await pide(`/storage/v1/b/${cajon}/o?maxResults=1000&fields=items(name),nextPageToken${p && '&pageToken=' + encodeURIComponent(p)}`); if (r.status === 404) break; if (!r.ok) throw new Error('lee ' + r.status); const d = await r.json(); for (const x of d.items || []) L.push(x.name); if (!(p = d.nextPageToken || '')) break; } return junta(L); } }; }
 /** la página que mira Enric: cuántas hoy, esta semana y en total */
 export function pinta(R, base) { const dias = [...Array(14)].map((_, i) => hoy(new Date(Date.now() - (13 - i) * 864e5))), de = k => R[k] || {}, suma = (o, L) => L.reduce((a, d) => a + (o[d] || 0), 0), todo = o => Object.values(o).reduce((a, b) => a + b, 0), P = de('pdf'), J = de('juega'), max = Math.max(1, ...dias.map(d => P[d] || 0)), dia = d => `${+d.slice(8)}/${+d.slice(5, 7)}`;

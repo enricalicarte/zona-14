@@ -8,7 +8,7 @@
 //   POST /api/juega     suma una vez que alguien abre sus jugadas en 3D
 //   GET  /api/cuenta    cuántas van, solo para quien trae el código
 //   POST /api/aviso     Stripe avisa de un pago: se comprueba con Stripe y se manda el correo
-import crypto from 'node:crypto'; import { pinta, hoy } from './cuenta.js';
+import crypto from 'node:crypto'; import { pinta, hoy, REDES } from './cuenta.js';
 
 /** la clave de cada guía sale de la clave maestra; no hay que guardar ocho */
 export const claveDe = (maestra, id) => crypto.createHmac('sha256', maestra).update('guia:' + id).digest().subarray(0, 16).toString('base64url');
@@ -50,10 +50,10 @@ export function tienda({ cat, base, stripe, stripeUrl = 'https://api.stripe.com'
 
   // de las descargas gratis solo se sabe cuántas: los robots no cuentan, ni dos toques seguidos en el mismo botón
   const robot = q => /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|curl|wget|python|headless/i.test(q.get?.('user-agent') || ''); let regalo = null; const toques = new Map();
-  const apunta = async (q, k) => { if (!cuenta || robot(q)) return; const t = Date.now(), quien = k + (q.get('fastly-client-ip') || q.get('x-forwarded-for') || q.ip || '') + q.get('user-agent'); if (t - (toques.get(quien) || 0) < 2e4) return; if (toques.size > 5000) toques.clear(); toques.set(quien, t); try { await cuenta.suma(k); } catch (e) { registra('cuenta', e.message); } };
+  const apunta = async (q, k, de) => { if (!cuenta || robot(q)) return; const t = Date.now(), quien = k + (q.get('fastly-client-ip') || q.get('x-forwarded-for') || q.ip || '') + q.get('user-agent'); if (t - (toques.get(quien) || 0) < 2e4) return; if (toques.size > 5000) toques.clear(); toques.set(quien, t); try { await cuenta.suma(k, de); } catch (e) { registra('cuenta', e.message); } };
 
   const R = {
-    'GET /api/gratis': async (q, r) => { if (!cat.regalo) return r.redirect(303, `${base}/guias/`); regalo ||= await bajaRegalo(cat.regalo.id); await apunta(q, 'pdf'); const n = cat.regalo.archivo;
+    'GET /api/gratis': async (q, r) => { if (!cat.regalo) return r.redirect(303, `${base}/guias/`); regalo ||= await bajaRegalo(cat.regalo.id); await apunta(q, 'pdf', String(q.query.de || '')); const n = cat.regalo.archivo;
       r.set({ 'Content-Type': 'application/pdf', 'Content-Length': String(regalo.length), 'Content-Disposition': `attachment; filename="${n}"` }); r.end(regalo); },
     'POST /api/juega': async (q, r) => { await apunta(q, 'juega'); r.status(204).end(); },
     'GET /api/cuenta': async (q, r) => { if (!cuenta || q.query.c !== codigoCuenta(maestra)) return r.status(404).json({ estado: 'no' }); r.set('Content-Type', 'text/html; charset=utf-8'); r.end(pinta(await cuenta.lee(), base)); },
@@ -77,12 +77,12 @@ export function tienda({ cat, base, stripe, stripeUrl = 'https://api.stripe.com'
 
     'GET /api/admin': async (q, r) => { const u = await quien(q); if (!u) return r.status(401).json({ estado: 'entra' }); if (!u.google || !(cat.admin || []).includes(huellaAdmin(maestra, u.correo))) return r.status(403).json({ estado: 'no' });
       const [T, descargas] = await Promise.all([lista({}, 20), cuenta ? cuenta.lee().catch(e => { registra('cuenta', e.message); return null; }) : null]), V = T.filter(v => v.estado === 'pagado'), d0 = hoy();
-      r.json({ prueba: deMentira, abierta: !!cat.abierta, meta: cat.meta || 30, regalo: cat.regalo?.titulo || '', dias: [...Array(14)].map((_, i) => hoy(new Date(Date.now() - (13 - i) * 864e5))), descargas,
+      r.json({ prueba: deMentira, abierta: !!cat.abierta, meta: cat.meta || 30, regalo: cat.regalo?.titulo || '', dias: [...Array(14)].map((_, i) => hoy(new Date(Date.now() - (13 - i) * 864e5))), descargas, redes: REDES,
         ventas: { total: V.length, importe: V.reduce((a, v) => a + v.importe, 0), hoy: V.filter(v => hoy(new Date(v.cuando * 1000)) === d0).length, devueltas: T.length - V.length, ultimas: T.slice(0, 10).map(v => ({ titulo: articulo(v.id).titulo, importe: v.importe, cuando: v.cuando, devuelta: v.estado !== 'pagado' })) } }); },
 
     'POST /api/aviso': async (q, r) => { const e = q.body || {}; if (!/^checkout\.session\.(completed|async_payment_succeeded)$/.test(e.type || '')) return r.json({ ok: true }); const s = e.data?.object?.id, m = await mira(s);   // del aviso solo se usa el número; lo demás se pregunta a Stripe
       if (m.estado === 'pagado' && !m.mandado && await escribe(s, m) && m.pago) await pide('POST', 'payment_intents/' + m.pago, { metadata: { correo: 'mandado' } }); r.json({ ok: true }); }
   };
   return async (q, r) => { r.set({ 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' }); const f = R[`${q.method} ${q.path.replace(/\/$/, '')}`]; if (!f) return r.status(404).json({ estado: 'no' });
-    try { await f(q, r); } catch (e) { registra(q.path, e.message); if (r.headersSent) return; const c = String(q.query?.s || ''); if (q.path === '/api/gratis') return r.redirect(303, `${base}/gratis/?pdf=no`); if (q.path.startsWith('/api/pdf')) return r.redirect(303, `${base}/gracias/?s=${SESION.test(c) ? c : ''}&pdf=no`); r.status(502).json({ estado: 'espera' }); } };
+    try { await f(q, r); } catch (e) { registra(q.path, e.message); if (r.headersSent) return; const c = String(q.query?.s || ''); if (q.path === '/api/gratis') return r.redirect(303, `${base}/gratis/?pdf=no${Object.hasOwn(REDES, q.query?.de) ? '&de=' + q.query.de : ''}`); if (q.path.startsWith('/api/pdf')) return r.redirect(303, `${base}/gracias/?s=${SESION.test(c) ? c : ''}&pdf=no`); r.status(502).json({ estado: 'espera' }); } };
 }
