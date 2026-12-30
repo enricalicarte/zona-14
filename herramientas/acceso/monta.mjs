@@ -1,0 +1,3 @@
+// node herramientas/acceso/monta.mjs [carpeta con firebase instalado]: junta acceso.js con la parte de Firebase que usa y lo deja en cuenta/acceso.js
+import path from 'node:path'; import { createRequire } from 'node:module'; const A = path.dirname(new URL(import.meta.url).pathname), N = path.resolve(process.argv[2] || A), { build } = createRequire(N + '/x.js')('esbuild');
+await build({ bundle: true, format: 'esm', target: 'es2022', minify: true, charset: 'utf8', legalComments: 'none', entryPoints: [A + '/acceso.js'], outfile: path.join(A, '../../cuenta/acceso.js'), nodePaths: [N + '/node_modules'], logLevel: 'warning' });
