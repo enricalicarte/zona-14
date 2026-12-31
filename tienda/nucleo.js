@@ -3,6 +3,7 @@
 //   GET  /api/entrega   si está pagado, dice qué guías son y da los enlaces que las abren
 //   GET  /api/pdf       descarga el PDF (viaja cifrado hasta aquí y se abre al entregarlo)
 //   GET  /api/mias      las compras de quien ha entrado con su correo (Google o enlace)
+//   GET  /api/mipdf     el administrador baja cualquier guía sin comprarla
 //   GET  /api/admin     ventas y descargas, solo para el administrador
 //   GET  /api/gratis    la guía de regalo: entrega el PDF y suma una descarga
 //   POST /api/juega     suma una vez que alguien abre sus jugadas en 3D
@@ -61,6 +62,12 @@ export function tienda({ cat, base, stripe, stripeUrl = 'https://api.stripe.com'
     const t = Date.now(), k = (q.get('fastly-client-ip') || q.get('x-forwarded-for') || q.ip || '') + ag + '|' + a + p; if (t - (vistas.get(k) || 0) < 18e5) return; if (vistas.size > 20000) vistas.clear(); vistas.set(k, t); const d = hoy(); if (d !== diaT) { diaT = d; tope = 0; } if (++tope > 5000) return;
     const pais = /^[A-Z]{2}$/.exec((q.get('x-country-code') || q.get('x-appengine-country') || '').toUpperCase())?.[0] || ''; try { await cuenta.visita(a ? { a, p } : { p, de, llega: l === '1', en: aparato(ag), pais: pais === 'ZZ' ? '' : pais }); } catch (e) { registra('visto', e.message); } }
 
+  /** el PDF de una guía, con el correo de quien lo baja en todas las páginas */
+  async function daPdf(r, g, correo) {
+      if (!pdfs.has(g)) { if (pdfs.size > 1) pdfs.delete(pdfs.keys().next().value); pdfs.set(g, abre(await bajaPdf(g), claveDe(maestra, g))); } let f = pdfs.get(g); const n = guias.get(g).archivo; if (sella && correo) try { f = await sella(f, correo, g); } catch (e) { registra('sello', g, e.message); }   // si el sello falla, la guía se entrega igual
+      r.set({ 'Content-Type': 'application/pdf', 'Content-Length': String(f.length), 'Content-Disposition': `attachment; filename="${n.normalize('NFD').replace(/[^\x20-\x7e]/g, '')}"; filename*=UTF-8''${encodeURIComponent(n)}` }); r.end(f); }
+  const jefe = u => !!u?.google && (cat.admin || []).includes(huellaAdmin(maestra, u.correo));
+
   const R = {
     'GET /api/gratis': async (q, r) => { if (!cat.regalo) return r.redirect(303, `${base}/guias/`); regalo ||= await bajaRegalo(cat.regalo.id); if (!q.query.yo) await apunta(q, 'pdf', String(q.query.de || ''), /^[a-z0-9]{8,14}$/.exec(q.query.v || '')?.[0]); const n = cat.regalo.archivo;
       r.set({ 'Content-Type': 'application/pdf', 'Content-Length': String(regalo.length), 'Content-Disposition': `attachment; filename="${n}"` }); r.end(regalo); },
@@ -79,15 +86,16 @@ export function tienda({ cat, base, stripe, stripeUrl = 'https://api.stripe.com'
     'GET /api/entrega': async (q, r) => { const s = String(q.query.s || ''), m = await mira(s); if (m.estado !== 'pagado') return r.status(m.estado === 'no' ? 404 : 200).json({ estado: m.estado }); r.json({ estado: 'pagado', pack: m.id === 'pack', correo: manda && m.mandado ? tapa(m.correo) : '', guias: entrega(s, m.L) }); },
 
     'GET /api/pdf': async (q, r) => { const s = String(q.query.s || ''), g = String(q.query.g || ''), m = await mira(s); if (m.estado !== 'pagado' || !m.L.some(x => x.id === g)) return r.redirect(303, `${base}/gracias/?s=${SESION.test(s) ? s : ''}`);
-      if (!pdfs.has(g)) { if (pdfs.size > 1) pdfs.delete(pdfs.keys().next().value); pdfs.set(g, abre(await bajaPdf(g), claveDe(maestra, g))); } let f = pdfs.get(g); const n = guias.get(g).archivo; if (sella && m.correo) try { f = await sella(f, m.correo, g); } catch (e) { registra('sello', g, e.message); }   // si el sello falla, la guía se entrega igual
-      r.set({ 'Content-Type': 'application/pdf', 'Content-Length': String(f.length), 'Content-Disposition': `attachment; filename="${n.normalize('NFD').replace(/[^\x20-\x7e]/g, '')}"; filename*=UTF-8''${encodeURIComponent(n)}` }); r.end(f); },
+      await daPdf(r, g, m.correo); },
+    // el administrador baja cualquiera de las suyas sin comprarla. También lleva su correo en cada página
+    'GET /api/mipdf': async (q, r) => { const u = await quien(q); if (!u) return r.status(401).json({ estado: 'entra' }); if (!jefe(u)) return r.status(403).json({ estado: 'no' }); const g = String(q.query.g || ''); if (!guias.has(g)) return r.status(404).json({ estado: 'no' }); await daPdf(r, g, u.correo); },
 
     'GET /api/mias': async (q, r) => { const u = await quien(q); if (!u) return r.status(401).json({ estado: 'entra' }); const V = await lista({ customer_details: { email: u.correo } }, 2);
       r.json({ compras: V.filter(v => v.estado === 'pagado' && v.correo.toLowerCase() === u.correo).map(v => ({ id: v.id, titulo: articulo(v.id).titulo, s: v.s, cuando: v.cuando })) }); },
 
-    'GET /api/admin': async (q, r) => { const u = await quien(q); if (!u) return r.status(401).json({ estado: 'entra' }); if (!u.google || !(cat.admin || []).includes(huellaAdmin(maestra, u.correo))) return r.status(403).json({ estado: 'no' });
+    'GET /api/admin': async (q, r) => { const u = await quien(q); if (!u) return r.status(401).json({ estado: 'entra' }); if (!jefe(u)) return r.status(403).json({ estado: 'no' });
       const [T, D] = await Promise.all([lista({}, 20), cuenta ? cuenta.lee().catch(e => { registra('cuenta', e.message); return null; }) : null]), d0 = hoy();
-      r.json({ prueba: deMentira, abierta: !!cat.abierta, meta: cat.meta || 30, regalo: cat.regalo || null, guias: cat.guias.map(g => ({ id: g.id, titulo: g.titulo })), pack: cat.pack.titulo, hoy: d0, dias: D, fuentes: FUENTES,
+      r.json({ prueba: deMentira, abierta: !!cat.abierta, meta: cat.meta || 30, regalo: cat.regalo || null, guias: cat.guias.map(g => ({ id: g.id, titulo: g.titulo })), llaves: Object.fromEntries(cat.guias.map(g => [g.id, claveDe(maestra, g.id)])), pack: cat.pack.titulo, hoy: d0, dias: D, fuentes: FUENTES,
         ventas: T.map(v => ({ id: v.id, importe: v.importe, cuando: v.cuando, dia: hoy(new Date(v.cuando * 1000)), devuelta: v.estado !== 'pagado' })) }); },
 
     'POST /api/aviso': async (q, r) => { const e = q.body || {}; if (!/^checkout\.session\.(completed|async_payment_succeeded)$/.test(e.type || '')) return r.json({ ok: true }); const s = e.data?.object?.id, m = await mira(s);   // del aviso solo se usa el número; lo demás se pregunta a Stripe
